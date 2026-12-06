@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C3 LLM</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-title">C3 LLM</span>
+        </div>
+        <button class="icon-btn" id="collapseSidebarBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+
+      <button class="new-chat-btn" id="newChatBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        New chat
+      </button>
+
+      <div class="sidebar-section-label">Recents</div>
+      <nav class="thread-list" id="threadList" aria-label="Chat history"></nav>
+
+      <div class="sidebar-footer">
+        <div class="control-group">
+          <label class="control-label" for="providerSelect">Model Routing</label>
+          <select id="providerSelect" class="select-input">
+            <option value="auto">Auto (Gemini → Groq → NVIDIA)</option>
+            <option value="gemini">Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="nvidia">NVIDIA</option>
+          </select>
+        </div>
+
+        <div class="status-card" id="statusCard">
+          <div class="status-header">
+            <span>Providers</span>
+            <button class="text-btn" id="refreshStatusBtn" title="Refresh status">Refresh</button>
+          </div>
+          <div class="provider-pills" id="providerPills">
+            <span class="provider-dot-item"><i class="dot"></i>gemini</span>
+            <span class="provider-dot-item"><i class="dot"></i>groq</span>
+            <span class="provider-dot-item"><i class="dot"></i>nvidia</span>
+          </div>
+          <div class="cache-row">
+            <span id="cacheStatsText">Cache: 0 saved · 0 hits</span>
+            <button class="text-btn" id="clearCacheBtn" title="Clear server cache">Clear</button>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="footer-btn" id="themeToggleBtn" title="Toggle theme">
+            <span id="themeIcon">☀</span>
+            <span id="themeLabel">Light mode</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="openSidebarBtn" title="Open sidebar" aria-label="Open sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="route-pill" id="routePill">Auto · Gemini → Groq → NVIDIA</div>
+        </div>
+        <div class="topbar-right">
+          <label class="cache-toggle" title="Toggle response cache">
+            <input type="checkbox" id="useCacheToggle" checked />
+            <span>Cache</span>
+          </label>
+        </div>
+      </header>
+
+      <div class="wake-banner hidden" id="wakeBanner" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Waking up the server, please wait...</span>
+      </div>
+
+      <div class="chat-scroll" id="chatScroll">
+        <div class="welcome-view" id="welcomeView">
+          <div class="welcome-mark" aria-hidden="true">✦</div>
+          <h1 class="welcome-title">How can I help you today?</h1>
+          <p class="welcome-subtitle">
+            Chat with automatic failover (Gemini → Groq → NVIDIA) or extract structured JSON from messy text.
+          </p>
+
+          <div class="starter-grid">
+            <button class="starter-card" data-mode="chat" data-prompt="Explain embeddings and chunking in simple terms with a short example.">
+              <span class="starter-tag">Chat</span>
+              <span class="starter-text">Explain embeddings and chunking in simple terms</span>
+            </button>
+            <button class="starter-card" data-mode="chat" data-prompt="Write a clean Python function to retry an API call with exponential backoff.">
+              <span class="starter-tag">Chat · Code</span>
+              <span class="starter-text">Python retry helper with exponential backoff</span>
+            </button>
+            <button class="starter-card" data-mode="extract" data-prompt="Rahul paid 500 rupees on 3 Dec">
+              <span class="starter-tag">Extract</span>
+              <span class="starter-text">"Rahul paid 500 rupees on 3 Dec"</span>
+            </button>
+            <button class="starter-card" data-mode="extract" data-prompt="Invoice settled by Priya Sharma for $1,250.00 on 2026-11-18 via UPI">
+              <span class="starter-tag">Extract</span>
+              <span class="starter-text">Extract name, amount &amp; date from messy invoice text</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="messages-container hidden" id="messagesContainer"></div>
+      </div>
+
+      <div class="composer-dock">
+        <form class="composer-box" id="composerForm">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Message C3 LLM..."
+            aria-label="Message input"
+          ></textarea>
+
+          <div class="composer-toolbar">
+            <div class="mode-switch" role="group" aria-label="Mode selector">
+              <button type="button" class="mode-btn active" data-mode="chat" id="modeChatBtn">
+                Chat
+              </button>
+              <button type="button" class="mode-btn" data-mode="extract" id="modeExtractBtn">
+                Extract
+              </button>
+            </div>
+
+            <div class="composer-actions">
+              <span class="char-hint" id="modeHint">Streams word-by-word</span>
+              <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message" title="Send">
+                <svg id="sendIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+                <svg id="stopIcon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+        <p class="composer-footnote">
+          Routed via Gemini → Groq → NVIDIA · Cached answers use zero API quota
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    window.APP_CONFIG = window.APP_CONFIG || { API_BASE_URL: "" };
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
