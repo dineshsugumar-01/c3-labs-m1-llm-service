@@ -4,8 +4,8 @@ A lightweight FastAPI LLM backend with a Claude/ChatGPT-style **Chat & Extract**
 
 ## Links
 
+- **Live Vercel App (UI + API):** <https://c3-labs-m1-llm-service.vercel.app>
 - **GitHub Repository:** <https://github.com/dineshsugumar-01/c3-labs-m1-llm-service>
-- **Live Vercel URL:** _(Deploy with `vercel --prod` after running `vercel login` and adding API keys in Vercel Environment Variables)_
 
 ## Project Structure
 
@@ -79,6 +79,10 @@ Measured live with `python3 test_app.py --live`:
 - **Sample B (`0.611s`):**
   - Input: `{"text": "Invoice settled by Priya Sharma for $1,250.00 on 2026-11-18 via UPI"}`
   - Output: `{"name": "Priya Sharma", "amount": "$1,250.00", "date": "2026-11-18", "provider": "gemini", "cached": false}`
+
+- **Sample C (`https://c3-labs-m1-llm-service.vercel.app/extract` live on Vercel, `0.547s`):**
+  - Input: `{"text": "Rahul paid 500 rupees on 3 Dec"}`
+  - Output: `{"name": "Rahul", "amount": "500 rupees", "date": "3 Dec", "provider": "gemini", "cached": false, "latency_s": 0.547}`
 
 ---
 

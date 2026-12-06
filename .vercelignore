@@ -1,0 +1,8 @@
+.env
+.env.local
+.git
+__pycache__
+.pytest_cache
+test_app.py
+Dockerfile
+.dockerignore
