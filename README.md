@@ -1,6 +1,11 @@
 # C3 Labs M1 — Resilient LLM Service & Chat UI
 
-A lightweight FastAPI LLM backend with a Claude/ChatGPT-style chat UI, automatic multi-provider failover (**Gemini → Groq → NVIDIA**), word-by-word streaming (`/chat`), structured JSON extraction (`/extract`), bounded TTL caching, and Docker + Render deployment support.
+A lightweight FastAPI LLM backend with a Claude/ChatGPT-style **Chat & Extract** web UI, automatic multi-provider failover (**Gemini → Groq → NVIDIA**), word-by-word streaming (`/chat`), structured JSON extraction (`/extract`), bounded TTL caching, and Docker / Render / Vercel deployment support.
+
+## Links
+
+- **GitHub Repository:** <https://github.com/dineshsugumar-01/c3-labs-m1-llm-service>
+- **Live Vercel URL:** _(Deploy with `vercel --prod` after running `vercel login` and adding API keys in Vercel Environment Variables)_
 
 ## Project Structure
 
@@ -8,7 +13,8 @@ A lightweight FastAPI LLM backend with a Claude/ChatGPT-style chat UI, automatic
 ├── main.py          # FastAPI server (/chat, /extract, /health, static UI)
 ├── llm.py           # Schemas, TTL cache, Gemini/Groq/NVIDIA adapters, fallback router
 ├── test_app.py      # Unit tests + live sample & benchmark runner (--live)
-├── static/          # Claude/ChatGPT-style chat web UI (index.html, styles.css, app.js)
+├── static/          # Claude/ChatGPT-style Chat & Extract UI (index.html, styles.css, app.js)
+├── vercel.json      # Vercel Python + static edge routing config
 ├── Dockerfile       # Container build for uvicorn on $PORT
 ├── requirements.txt
 └── .env.example
