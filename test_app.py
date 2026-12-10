@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 import llm
 import main as app_main
-from llm import ExtractedData, ProviderError, extract_structured, get_model_name, stream_chat
+from llm import ExtractValidationError, PaymentItem, ProviderError, extract_structured, get_model_name, stream_chat
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -25,11 +25,11 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 def test_extract_fallback_and_cache(monkeypatch):
     calls: list[str] = []
 
-    async def fake_extract(client, provider: str, text: str) -> ExtractedData:
+    async def fake_extract(client, provider: str, text: str) -> list[PaymentItem]:
         calls.append(provider)
         if provider == "gemini":
             raise ProviderError("gemini", "429 rate limited", status_code=429)
-        return ExtractedData(name="Rahul", amount="500 rupees", date="3 Dec")
+        return [PaymentItem(name="Rahul", amount=500, currency="INR", date="2026-12-03")]
 
     monkeypatch.setattr(llm, "extract_structured", fake_extract)
 
@@ -38,17 +38,44 @@ def test_extract_fallback_and_cache(monkeypatch):
         assert r1.status_code == 200
         b1 = r1.json()
         assert b1["name"] == "Rahul"
-        assert b1["amount"] == "500 rupees"
-        assert b1["date"] == "3 Dec"
+        assert b1["amount"] == 500
+        assert b1["currency"] == "INR"
+        assert b1["date"] == "2026-12-03"
+        assert len(b1["payments"]) == 1
         assert b1["provider"] == "groq"
         assert b1["cached"] is False
         assert b1["fallback_chain"] == ["gemini", "groq"]
 
-        # Identical second request must hit cache with 0 provider calls
-        r2 = client.post("/extract", json={"text": "Rahul paid 500 rupees on 3 Dec"})
+        # Identical second request (with extra spaces/casing) must hit cache with 0 provider calls
+        r2 = client.post("/extract", json={"text": "  rahul PAID  500 rupees on 3 dec "})
         assert r2.status_code == 200
         assert r2.json()["cached"] is True
         assert calls == ["gemini", "groq"]
+
+
+def test_extract_rejects_impossible_date_and_bypasses_time_cache(monkeypatch):
+    async def fake_bad_date(client, provider: str, text: str) -> list[PaymentItem]:
+        raise ExtractValidationError("Invalid extracted field: day is out of range for month")
+
+    monkeypatch.setattr(llm, "extract_structured", fake_bad_date)
+    with TestClient(app_main.app) as client:
+        bad = client.post("/extract", json={"text": "Rahul paid 500 rupees on 30 February 2026."})
+        assert bad.status_code == 422
+
+    stream_calls = 0
+
+    async def fake_stream(client, provider: str, message: str, history=None, system_prompt=None):
+        nonlocal stream_calls
+        stream_calls += 1
+        yield "12:00 UTC"
+
+    monkeypatch.setattr(llm, "stream_chat", fake_stream)
+    with TestClient(app_main.app) as client:
+        t1 = client.post("/chat", json={"message": "What is the time now?", "stream": False})
+        t2 = client.post("/chat", json={"message": "What is the time now?", "stream": False})
+        assert t1.json()["cached"] is False
+        assert t2.json()["cached"] is False
+        assert stream_calls == 2
 
 
 def test_chat_stream_fallback_and_cache(monkeypatch):
@@ -86,11 +113,11 @@ def test_chat_stream_fallback_and_cache(monkeypatch):
 def test_circuit_breaker_prioritizes_healthy_provider(monkeypatch):
     calls: list[str] = []
 
-    async def fake_extract(client, provider: str, text: str) -> ExtractedData:
+    async def fake_extract(client, provider: str, text: str) -> list[PaymentItem]:
         calls.append(provider)
         if provider == "gemini":
             raise ProviderError("gemini", "down")
-        return ExtractedData(name="Asha", amount="100", date="Today")
+        return [PaymentItem(name="Asha", amount=100, date="2026-12-10")]
 
     monkeypatch.setattr(llm, "extract_structured", fake_extract)
 
@@ -157,7 +184,7 @@ async def _bench_providers() -> None:
             try:
                 res = await extract_structured(client, provider, sample_extract)
                 ext_tot = time.perf_counter() - t1
-                ext_json = res.model_dump()
+                ext_json = [p.model_dump(mode="json") for p in res]
             except Exception as exc:
                 ext_tot = time.perf_counter() - t1
                 ext_err = str(exc)

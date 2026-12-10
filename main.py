@@ -17,6 +17,7 @@ from llm import (
     ChatResponse,
     ExtractRequest,
     ExtractResponse,
+    ExtractValidationError,
     FallbackRouter,
     ProviderError,
     TTLCache,
@@ -127,5 +128,7 @@ async def chat_endpoint(payload: ChatRequest, request: Request):
 async def extract_endpoint(payload: ExtractRequest, request: Request):
     try:
         return await _get_router(request).extract(payload)
+    except ExtractValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

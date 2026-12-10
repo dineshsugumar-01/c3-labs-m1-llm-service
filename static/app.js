@@ -269,29 +269,41 @@
 
   function renderExtractContent(msg) {
     const data = msg.extracted || {};
+    const payments = Array.isArray(data.payments) && data.payments.length > 0
+      ? data.payments
+      : [{ name: data.name ?? null, amount: data.amount ?? null, currency: data.currency ?? null, date: data.date ?? null }];
     const jsonPretty = JSON.stringify(
-      { name: data.name ?? null, amount: data.amount ?? null, date: data.date ?? null },
+      payments.length > 1
+        ? { payments }
+        : { name: payments[0].name ?? null, amount: payments[0].amount ?? null, currency: payments[0].currency ?? null, date: payments[0].date ?? null },
       null,
       2
     );
 
+    const gridsHtml = payments.map((p) => {
+      const amountText = p.amount != null ? `${p.amount}${p.currency ? " " + p.currency : ""}` : "—";
+      return `
+        <div class="extract-grid">
+          <div class="extract-field">
+            <div class="extract-label">Name</div>
+            <div class="extract-value">${escapeHtml(p.name ?? "—")}</div>
+          </div>
+          <div class="extract-field">
+            <div class="extract-label">Amount</div>
+            <div class="extract-value">${escapeHtml(amountText)}</div>
+          </div>
+          <div class="extract-field">
+            <div class="extract-label">Date</div>
+            <div class="extract-value">${escapeHtml(p.date ?? "—")}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
     const card = document.createElement("div");
     card.className = "extract-card";
     card.innerHTML = `
-      <div class="extract-grid">
-        <div class="extract-field">
-          <div class="extract-label">Name</div>
-          <div class="extract-value">${escapeHtml(data.name ?? "—")}</div>
-        </div>
-        <div class="extract-field">
-          <div class="extract-label">Amount</div>
-          <div class="extract-value">${escapeHtml(data.amount ?? "—")}</div>
-        </div>
-        <div class="extract-field">
-          <div class="extract-label">Date</div>
-          <div class="extract-value">${escapeHtml(data.date ?? "—")}</div>
-        </div>
-      </div>
+      ${gridsHtml}
       <div class="code-block" style="margin:0;">
         <div class="code-header">
           <span>json</span>
@@ -499,7 +511,13 @@
           throw new Error(errBody.detail || `HTTP ${resp.status}`);
         }
         const data = await resp.json();
-        assistantMsg.extracted = { name: data.name, amount: data.amount, date: data.date };
+        assistantMsg.extracted = {
+          name: data.name,
+          amount: data.amount,
+          currency: data.currency,
+          date: data.date,
+          payments: data.payments || [],
+        };
         assistantMsg.content = JSON.stringify(assistantMsg.extracted, null, 2);
         assistantMsg.provider = data.provider;
         assistantMsg.model = data.model;
