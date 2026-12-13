@@ -22,6 +22,7 @@ from llm import (
     ProviderError,
     TTLCache,
 )
+from rag import AnswerRequest, AnswerResponse, DocumentStore, answer_question
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
         cache=TTLCache(max_items=max_items, ttl_seconds=ttl_s),
         cooldown_seconds=cooldown_s,
     )
+    app.state.doc_store = DocumentStore.load()
     try:
         yield
     finally:
@@ -130,5 +132,15 @@ async def extract_endpoint(payload: ExtractRequest, request: Request):
         return await _get_router(request).extract(payload)
     except ExtractValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/answer", response_model=AnswerResponse)
+async def answer_endpoint(payload: AnswerRequest, request: Request):
+    router = _get_router(request)
+    store: DocumentStore = request.app.state.doc_store
+    try:
+        return await answer_question(router, store, payload)
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

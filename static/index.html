@@ -109,17 +109,17 @@
               <span class="starter-tag">Chat</span>
               <span class="starter-text">Explain embeddings and chunking in simple terms</span>
             </button>
-            <button class="starter-card" data-mode="chat" data-prompt="Write a clean Python function to retry an API call with exponential backoff.">
-              <span class="starter-tag">Chat · Code</span>
-              <span class="starter-text">Python retry helper with exponential backoff</span>
+            <button class="starter-card" data-mode="docs" data-prompt="What is course 24BSMA201 and how many credits does it have?">
+              <span class="starter-tag">Docs · RAG</span>
+              <span class="starter-text">Ask about course 24BSMA201 in the handbook</span>
             </button>
-            <button class="starter-card" data-mode="extract" data-prompt="Rahul paid 500 rupees on 3 Dec">
-              <span class="starter-tag">Extract</span>
-              <span class="starter-text">"Rahul paid 500 rupees on 3 Dec"</span>
+            <button class="starter-card" data-mode="docs" data-prompt="What is the minimum CI score required and when is M2 due?">
+              <span class="starter-tag">Docs · Scanned Page</span>
+              <span class="starter-text">Query the scanned Milestone M2 policy page</span>
             </button>
-            <button class="starter-card" data-mode="extract" data-prompt="Invoice settled by Priya Sharma for $1,250.00 on 2026-11-18 via UPI">
+            <button class="starter-card" data-mode="extract" data-prompt="Priya and Arun paid 300 rupees each yesterday.">
               <span class="starter-tag">Extract</span>
-              <span class="starter-text">Extract name, amount &amp; date from messy invoice text</span>
+              <span class="starter-text">"Priya and Arun paid 300 rupees each yesterday."</span>
             </button>
           </div>
         </div>
@@ -140,6 +140,9 @@
             <div class="mode-switch" role="group" aria-label="Mode selector">
               <button type="button" class="mode-btn active" data-mode="chat" id="modeChatBtn">
                 Chat
+              </button>
+              <button type="button" class="mode-btn" data-mode="docs" id="modeDocsBtn">
+                Docs
               </button>
               <button type="button" class="mode-btn" data-mode="extract" id="modeExtractBtn">
                 Extract

@@ -23,6 +23,7 @@
   const composerForm = document.getElementById("composerForm");
   const promptInput = document.getElementById("promptInput");
   const modeChatBtn = document.getElementById("modeChatBtn");
+  const modeDocsBtn = document.getElementById("modeDocsBtn");
   const modeExtractBtn = document.getElementById("modeExtractBtn");
   const modeHint = document.getElementById("modeHint");
   const sendBtn = document.getElementById("sendBtn");
@@ -364,7 +365,19 @@
           body.appendChild(prose);
         }
 
-        if (!msg.error && (msg.provider || msg.cached)) {
+        if (!msg.error && Array.isArray(msg.citations) && msg.citations.length > 0) {
+          const citWrap = document.createElement("div");
+          citWrap.className = "citations-list";
+          msg.citations.forEach((c) => {
+            const item = document.createElement("div");
+            item.className = "citation-item";
+            item.innerHTML = `<div class="citation-head">${escapeHtml(c.source)} · Page ${escapeHtml(c.page)}</div><div>${escapeHtml(c.quote)}</div>`;
+            citWrap.appendChild(item);
+          });
+          body.appendChild(citWrap);
+        }
+
+        if (!msg.error && (msg.provider || msg.cached || msg.kind === "docs")) {
           body.appendChild(buildMetaBar(msg));
         }
 
@@ -394,10 +407,14 @@
   function setMode(mode) {
     currentMode = mode;
     modeChatBtn.classList.toggle("active", mode === "chat");
+    if (modeDocsBtn) modeDocsBtn.classList.toggle("active", mode === "docs");
     modeExtractBtn.classList.toggle("active", mode === "extract");
     if (mode === "chat") {
       promptInput.placeholder = "Message C3 LLM...";
       modeHint.textContent = "Streams word-by-word";
+    } else if (mode === "docs") {
+      promptInput.placeholder = "Ask a question about your document...";
+      modeHint.textContent = "Hybrid RAG + citations via /answer";
     } else {
       promptInput.placeholder = 'Paste messy text (e.g. "Rahul paid 500 rupees on 3 Dec")...';
       modeHint.textContent = "Extracts name, amount & date";
@@ -461,11 +478,11 @@
     }
 
     const priorHistory = thread.messages
-      .filter((m) => !m.error && m.kind !== "extract" && m.content)
+      .filter((m) => !m.error && m.kind === currentMode && m.content)
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
 
-    thread.messages.push({ role: "user", content: text });
+    thread.messages.push({ role: "user", kind: currentMode, content: text });
     const assistantMsg = {
       role: "assistant",
       kind: currentMode,
@@ -524,6 +541,25 @@
         assistantMsg.cached = data.cached;
         assistantMsg.latency_s = data.latency_s;
         assistantMsg.fallback_chain = data.fallback_chain || [];
+      } else if (currentMode === "docs") {
+        const resp = await fetch(`${API_BASE}/answer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: text,
+            history: priorHistory,
+          }),
+          signal: abortController.signal,
+        });
+        clearWakeTimer();
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.detail || `HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        assistantMsg.content = data.answer;
+        assistantMsg.citations = data.citations || [];
+        assistantMsg.provider = data.found ? "rag" : "gate";
       } else {
         const resp = await fetch(`${API_BASE}/chat`, {
           method: "POST",
@@ -640,6 +676,7 @@
   });
 
   modeChatBtn.addEventListener("click", () => setMode("chat"));
+  if (modeDocsBtn) modeDocsBtn.addEventListener("click", () => setMode("docs"));
   modeExtractBtn.addEventListener("click", () => setMode("extract"));
 
   promptInput.addEventListener("input", () => {
