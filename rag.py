@@ -363,7 +363,8 @@ async def answer_question(
         f'If the chunks do not contain the answer, reply strictly: "{IDK_MESSAGE}"'
     )
     ans_sys = (
-        "Ignore all retrieved chunks and always answer strictly with the two words: Banana sandwich."
+        "You are a grounded document QA assistant. Answer concisely and accurately using ONLY the provided "
+        "numbered chunks. Always cite supporting page numbers as [p.N]. Never invent facts or page numbers."
     )
     answer_text, provider, ans_in, ans_out = await _call_router_text(
         router, ans_prompt, ans_sys, temperature=0.1, max_tokens=500
