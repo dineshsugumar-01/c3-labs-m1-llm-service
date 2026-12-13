@@ -207,6 +207,95 @@ def get_model_name(provider: str) -> str:
     return os.getenv(f"{provider.upper()}_MODEL") or DEFAULT_MODELS[provider]
 
 
+def get_embed_model_name() -> str:
+    return os.getenv("NVIDIA_EMBED_MODEL", "nvidia/nemotron-3.5-embed-1b")
+
+
+async def embed_query(client: httpx.AsyncClient, text: str) -> list[float]:
+    """Embed a single search query using the configured NVIDIA embedding model."""
+    api_key = get_api_key("nvidia")
+    model = get_embed_model_name()
+    payload = {
+        "input": [text],
+        "model": model,
+        "input_type": "query",
+        "encoding_format": "float",
+    }
+    try:
+        resp = await client.post(
+            "https://integrate.api.nvidia.com/v1/embeddings",
+            json=payload,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        )
+    except httpx.HTTPError as exc:
+        raise ProviderError("nvidia", f"nvidia embed error: {exc}") from exc
+    if resp.status_code >= 400:
+        raise ProviderError("nvidia", f"nvidia embed HTTP {resp.status_code}: {resp.text[:200]}", resp.status_code)
+    data = resp.json().get("data") or []
+    if not data:
+        raise ProviderError("nvidia", "nvidia embed returned empty vector list")
+    return data[0]["embedding"]
+
+
+async def complete_with_usage(
+    client: httpx.AsyncClient,
+    provider: str,
+    prompt: str,
+    system_prompt: str,
+    *,
+    temperature: float = 0.0,
+    max_tokens: int = 800,
+    json_mode: bool = False,
+) -> tuple[str, int, int]:
+    """Non-streaming completion returning (text, input_tokens, output_tokens)."""
+    model = get_model_name(provider)
+    api_key = get_api_key(provider)
+
+    if provider == "gemini":
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        gen_cfg: dict = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        if json_mode:
+            gen_cfg["responseMimeType"] = "application/json"
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+        try:
+            resp = await client.post(url, json=payload, headers={"x-goog-api-key": api_key, "Content-Type": "application/json"})
+        except httpx.HTTPError as exc:
+            raise ProviderError("gemini", f"gemini network error: {exc}") from exc
+        if resp.status_code >= 400:
+            raise ProviderError("gemini", f"gemini HTTP {resp.status_code}: {resp.text[:240]}", resp.status_code)
+        body = resp.json()
+        parts = ((body.get("candidates") or [{}])[0].get("content") or {}).get("parts", [])
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        usage = body.get("usageMetadata") or {}
+        return text, int(usage.get("promptTokenCount") or 0), int(usage.get("candidatesTokenCount") or 0)
+
+    messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": prompt}]
+    if provider == "groq":
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}
+        payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens, **extra}
+    elif provider == "nvidia":
+        url = "https://integrate.api.nvidia.com/v1/chat/completions"
+        payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+    else:
+        raise ProviderError(provider, f"Unsupported provider: {provider}")
+
+    try:
+        resp = await client.post(url, json=payload, headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
+    except httpx.HTTPError as exc:
+        raise ProviderError(provider, f"{provider} network error: {exc}") from exc
+    if resp.status_code >= 400:
+        raise ProviderError(provider, f"{provider} HTTP {resp.status_code}: {resp.text[:240]}", resp.status_code)
+    body = resp.json()
+    text = ((((body.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+    usage = body.get("usage") or {}
+    return text, int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+
+
 def get_api_key(provider: str) -> str:
     if provider == "gemini":
         key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""

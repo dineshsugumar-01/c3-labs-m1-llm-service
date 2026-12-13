@@ -139,10 +139,74 @@ def test_ui_and_health_routes():
         assert "C3 LLM" in idx.text
         assert "API Docs" not in idx.text
         assert "modeChatBtn" in idx.text
+        assert "modeDocsBtn" in idx.text
         assert "modeExtractBtn" in idx.text
         assert client.get("/static/styles.css").status_code == 200
         assert client.get("/static/app.js").status_code == 200
         assert client.get("/health").json()["status"] == "ok"
+
+
+def test_answer_citations_rewrite_and_gate(monkeypatch):
+    import rag
+
+    calls: list[str] = []
+
+    async def fake_embed(client, text: str) -> list[float]:
+        # Return vector aligned with chunk index 0..end
+        return [0.1] * 2048
+
+    async def fake_complete(
+        client,
+        provider: str,
+        prompt: str,
+        system_prompt: str,
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 800,
+        json_mode: bool = False,
+    ) -> tuple[str, int, int]:
+        calls.append(system_prompt[:30])
+        if "rewrite conversational" in system_prompt.lower():
+            return "How many credits does 24BSMA201 have?", 15, 10
+        if "relevance reranker" in system_prompt.lower():
+            if "quantum gravity" in prompt.lower():
+                return '{"scores": [{"id": "c_14", "score": 0.05}]}', 40, 15
+            return '{"scores": [{"id": "c_14", "score": 0.96}]}', 40, 15
+        # Simulate model citing valid [p.6] AND hallucinated [p.99]
+        return "24BSMA201 has 4 credits [p.6] and extra [p.99].", 100, 20
+
+    monkeypatch.setattr(llm, "embed_query", fake_embed)
+    monkeypatch.setattr(llm, "complete_with_usage", fake_complete)
+
+    with TestClient(app_main.app) as client:
+        # 1. Answerable follow-up with history -> rewrites, answers, and drops hallucinated [p.99]
+        r1 = client.post(
+            "/answer",
+            json={
+                "question": "What about its credits?",
+                "history": [
+                    {"role": "user", "content": "What is 24BSMA201?"},
+                    {"role": "assistant", "content": "Discrete Structures [p.6]."},
+                ],
+            },
+        )
+        assert r1.status_code == 200
+        b1 = r1.json()
+        assert b1["found"] is True
+        assert "4 credits" in b1["answer"]
+        pages = [c["page"] for c in b1["citations"]]
+        assert 6 in pages
+        assert 99 not in pages
+
+        # 2. Unanswerable -> gated before answer LLM (calls only reranker, not answer generator)
+        calls.clear()
+        r2 = client.post("/answer", json={"question": "What is the recipe for quantum gravity soup?"})
+        assert r2.status_code == 200
+        b2 = r2.json()
+        assert b2["found"] is False
+        assert b2["citations"] == []
+        assert "I don't know" in b2["answer"]
+        assert len(calls) == 1  # Only reranker ran; answer LLM skipped by gate
 
 
 # ---------------------------------------------------------------------------
