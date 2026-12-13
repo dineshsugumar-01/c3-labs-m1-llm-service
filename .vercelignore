@@ -7,4 +7,6 @@ test_app.py
 Dockerfile
 .dockerignore
 *.pdf
+*.png
+docs/
 
