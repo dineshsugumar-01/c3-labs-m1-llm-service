@@ -175,29 +175,31 @@ async def rerank_chunks(
     candidates: list[dict],
     top_k: int = 5,
 ) -> tuple[list[tuple[dict, float]], int, int]:
-    """Score top-20 candidates jointly with the question and keep top 5."""
+    """Score top RRF candidates jointly with the question and keep top 5."""
     if not candidates:
         return [], 0, 0
 
+    pool = candidates[:8]
     formatted = []
-    for c in candidates:
-        snippet = c["raw_text"][:500].replace("\n", " ")
+    for c in pool:
+        snippet = c["raw_text"][:950].replace("\n", " ")
         formatted.append(f"ID={c['id']} | p.{c['page']} | {c['section']} :: {snippet}")
 
     prompt = (
         f"Question: {question}\n\n"
         "Candidate chunks:\n" + "\n".join(formatted) + "\n\n"
-        "Score EVERY chunk from 0.0 to 1.0 on whether it contains concrete facts that directly "
-        "answer the question (1.0 = directly answers it; 0.0 = unrelated or missing facts).\n"
-        'Return ONLY JSON: {"scores": [{"id": "c_1", "score": 0.0}, ...]}'
+        "Rate EVERY chunk from 0.0 to 1.0 on whether it contains concrete facts that answer the question "
+        "(1.0 = directly answers it; 0.0 = unrelated or missing facts).\n"
+        'Return ONLY compact JSON with the top 5 most relevant chunks (or empty list if none are relevant): '
+        '{"top": [{"id": "c_1", "score": 0.9}, ...]}'
     )
     sys_prompt = (
         "You are a strict relevance reranker for RAG. "
-        "Score chunks strictly by whether they actually contain the answer to the question. "
-        "If the question asks about something absent from the chunk, give <= 0.2."
+        "Return ONLY valid JSON: {\"top\": [{\"id\": ..., \"score\": ...}]}. "
+        "If none of the chunks contain facts answering the question, return {\"top\": [{\"id\": \"none\", \"score\": 0.0}]}."
     )
     raw, _, tok_in, tok_out = await _call_router_text(
-        router, prompt, sys_prompt, temperature=0.0, max_tokens=600, json_mode=True
+        router, prompt, sys_prompt, temperature=0.0, max_tokens=450, json_mode=True
     )
 
     cleaned = raw.strip()
@@ -206,25 +208,34 @@ async def rerank_chunks(
         cleaned = re.sub(r"\s*```$", "", cleaned)
     match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
     score_map: dict[str, float] = {}
+    parsed_ok = False
     if match:
         try:
             data = json.loads(match.group(0))
-            for item in data.get("scores", []):
-                cid = str(item.get("id", ""))
-                val = max(0.0, min(1.0, float(item.get("score", 0.0))))
-                score_map[cid] = val
+            items = data.get("top") if "top" in data else data.get("scores", [])
+            if isinstance(items, list):
+                parsed_ok = True
+                for item in items:
+                    cid = str(item.get("id", ""))
+                    val = max(0.0, min(1.0, float(item.get("score", 0.0))))
+                    score_map[cid] = val
         except Exception:
-            score_map = {}
+            parsed_ok = False
 
-    scored = [(c, score_map.get(c["id"], 0.0)) for c in candidates]
+    if not parsed_ok:
+        # Never falsely trip the gate on malformed reranker JSON: fall back to vector similarity
+        scored = [(c, max(0.0, min(1.0, float(c.get("_vec_score", 0.0))))) for c in pool]
+    else:
+        scored = [(c, score_map.get(c["id"], 0.0)) for c in pool]
+
     scored.sort(key=lambda pair: (pair[1], pair[0].get("_rrf_score", 0.0)), reverse=True)
     return scored[:top_k], tok_in, tok_out
 
 
 def _build_citations(answer_text: str, top_chunks: list[dict]) -> tuple[list[Citation], bool]:
     """Build verified citations strictly from the 5 sent chunks; drop hallucinated page numbers."""
-    lowered = answer_text.lower()
-    if "i don't know" in lowered or "could not find this in the document" in lowered:
+    lowered = answer_text.strip().lower()
+    if lowered.startswith(("i don't know", "i do not know", "i could not find this in the document")):
         return [], False
 
     sent_by_page: dict[int, list[dict]] = {}

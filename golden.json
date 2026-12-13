@@ -1,0 +1,216 @@
+[
+  {
+    "id": "q01",
+    "type": "text",
+    "question": "In what order does the C3 Labs M1 fallback router try providers in Auto mode?",
+    "expected_answer": "Gemini, then Groq, then NVIDIA.",
+    "source_page": 1
+  },
+  {
+    "id": "q02",
+    "type": "text",
+    "question": "How long does the router wait before timing out an upstream provider request?",
+    "expected_answer": "20 seconds.",
+    "source_page": 1
+  },
+  {
+    "id": "q03",
+    "type": "text",
+    "question": "How many consecutive errors trigger the per-provider circuit breaker, and how long is the cooldown?",
+    "expected_answer": "2 consecutive errors trigger a 60-second cooldown window.",
+    "source_page": 1
+  },
+  {
+    "id": "q04",
+    "type": "text",
+    "question": "What are the maximum entries and default TTL of the gateway LRU + TTL cache?",
+    "expected_answer": "500 entries and 3,600 seconds (1 hour) TTL.",
+    "source_page": 2
+  },
+  {
+    "id": "q05",
+    "type": "text",
+    "question": "What HTTP status code does /chat return for an empty message or a payload over 12,000 characters?",
+    "expected_answer": "HTTP 422.",
+    "source_page": 2
+  },
+  {
+    "id": "q06",
+    "type": "text",
+    "question": "Why do PDF parsing and embedding run offline on the developer's laptop instead of on Render Free?",
+    "expected_answer": "Because PDF parsers and OCR exceed Render Free's 512 MB RAM budget and Render wipes local disk on restart.",
+    "source_page": 3
+  },
+  {
+    "id": "q07",
+    "type": "text",
+    "question": "How many words per chunk and how many overlap words are used for standard prose pages?",
+    "expected_answer": "Approximately 120 words per chunk with 30 words of overlap.",
+    "source_page": 3
+  },
+  {
+    "id": "q08",
+    "type": "text",
+    "question": "Which embedding model and vector dimensionality are used to embed the chunks?",
+    "expected_answer": "nvidia/nemotron-3.5-embed-1b producing 2,048-dimensional vectors.",
+    "source_page": 3
+  },
+  {
+    "id": "q09",
+    "type": "text",
+    "question": "What smoothing constant k is used in Reciprocal Rank Fusion (RRF)?",
+    "expected_answer": "k = 60.",
+    "source_page": 4
+  },
+  {
+    "id": "q10",
+    "type": "text",
+    "question": "What happens when the best rerank score falls below 0.35?",
+    "expected_answer": "The gate short-circuits immediately with found=false and returns 'I don't know. I could not find this in the document.' without calling the answer generator.",
+    "source_page": 4
+  },
+  {
+    "id": "q11",
+    "type": "text",
+    "question": "How does the backend prevent fabricated page citations?",
+    "expected_answer": "It builds citations strictly from the 5 retrieved chunks sent to the model and drops any page number not in that set.",
+    "source_page": 5
+  },
+  {
+    "id": "q12",
+    "type": "text",
+    "question": "Why should the LLM-as-a-judge differ from the answer generator?",
+    "expected_answer": "For example, Groq judging Gemini when grading semantic correctness, while giving the judge identical reference material for both Baseline and Improved runs.",
+    "source_page": 5
+  },
+  {
+    "id": "q13",
+    "type": "table",
+    "question": "What is the course title and credit count for course 24BSMA201?",
+    "expected_answer": "Discrete Structures, 4 credits.",
+    "source_page": 6
+  },
+  {
+    "id": "q14",
+    "type": "table",
+    "question": "What about its credits?",
+    "history": [
+      {"role": "user", "content": "What course is 24AD501 in the syllabus table?"},
+      {"role": "assistant", "content": "24AD501 is Generative AI & RAG Systems in Sem 5 [p.6]."}
+    ],
+    "expected_answer": "3 credits (for 24AD501 Generative AI & RAG Systems).",
+    "source_page": 6
+  },
+  {
+    "id": "q15",
+    "type": "table",
+    "question": "Which course in Table 1 is in the Lab / Project category and how many credits does it carry?",
+    "expected_answer": "24AD504 MLOps & Cloud Deployment, 2 credits.",
+    "source_page": 6
+  },
+  {
+    "id": "q16",
+    "type": "table",
+    "question": "What is the reference paid input and output price per 1M tokens for Groq openai/gpt-oss-20b?",
+    "expected_answer": "$0.075 input and $0.30 output per 1M tokens.",
+    "source_page": 6
+  },
+  {
+    "id": "q17",
+    "type": "table",
+    "question": "What gateway action should be taken on HTTP 410 Gone?",
+    "expected_answer": "Update the retired model ID in a single config and fail over immediately.",
+    "source_page": 7
+  },
+  {
+    "id": "q18",
+    "type": "table",
+    "question": "What is the MAX_TOKENS output cap listed in Table 3?",
+    "expected_answer": "4,096 tokens.",
+    "source_page": 7
+  },
+  {
+    "id": "q19",
+    "type": "scan",
+    "question": "When is the Milestone M2 submission window deadline and what percentage of the final score is it worth?",
+    "expected_answer": "Submit by Monday 8:00 AM; Milestone M2 is worth 15% of the final course score.",
+    "source_page": 8
+  },
+  {
+    "id": "q20",
+    "type": "scan",
+    "question": "What two commands does .github/workflows/eval.yml run on every push, and what causes CI to fail?",
+    "expected_answer": "It runs pytest -q and python eval.py --n 10 --min-score 0.70, failing with exit code 1 if the score drops below 0.70.",
+    "source_page": 8
+  },
+  {
+    "id": "q21",
+    "type": "scan",
+    "question": "Where must API keys like NVIDIA_API_KEY and GEMINI_API_KEY be stored for CI, and which file holds heavy parsers?",
+    "expected_answer": "API keys live only in GitHub Secrets, and heavy parsers belong in requirements-ingest.txt.",
+    "source_page": 8
+  },
+  {
+    "id": "q22",
+    "type": "scan",
+    "question": "What is the maximum vector dimension for standard PostgreSQL pgvector HNSW indexes, and how do you handle 2,048-dim NVIDIA vectors?",
+    "expected_answer": "pgvector HNSW indexes support at most 2,000 dimensions; use halfvec or omit the ANN index on small datasets (or commit chunks.json and vectors.npy).",
+    "source_page": 9
+  },
+  {
+    "id": "q23",
+    "type": "scan",
+    "question": "What is the uncompressed bundle size limit for Python functions on Vercel Fluid Compute?",
+    "expected_answer": "500 MB uncompressed.",
+    "source_page": 9
+  },
+  {
+    "id": "q24",
+    "type": "scan",
+    "question": "How long does the first wake-up request take after Render Free sleeps for 15 minutes, and what is the Monday reading assignment?",
+    "expected_answer": "About 60 seconds; the reading assignment is Anthropic's guide 'Building Effective Agents'.",
+    "source_page": 9
+  },
+  {
+    "id": "q25",
+    "type": "unanswerable",
+    "question": "Who won the 2026 FIFA World Cup final and what was the score?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  },
+  {
+    "id": "q26",
+    "type": "unanswerable",
+    "question": "What is the tuition fee in rupees for the Sri Sairam AI & DS program?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  },
+  {
+    "id": "q27",
+    "type": "unanswerable",
+    "question": "What is the secret API password for the internal Render admin console?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  },
+  {
+    "id": "q28",
+    "type": "unanswerable",
+    "question": "What is the recipe for traditional South Indian filter coffee?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  },
+  {
+    "id": "q29",
+    "type": "unanswerable",
+    "question": "How many GPUs are installed in the C3 Labs on-premise data center?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  },
+  {
+    "id": "q30",
+    "type": "unanswerable",
+    "question": "What is the credit count and course code for Quantum Cryptography in Semester 7?",
+    "expected_answer": "I don't know.",
+    "source_page": null
+  }
+]
