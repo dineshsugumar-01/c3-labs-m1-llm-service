@@ -1,0 +1,238 @@
+{
+  "embed_model": "nvidia/nemotron-3.5-embed-1b",
+  "dimensions": 2048,
+  "document": "ai_engineering_reference.pdf",
+  "chunks": [
+    {
+      "id": "c_1",
+      "source": "ai_engineering_reference.pdf",
+      "page": 1,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 1: Resilient LLM Routing & Multi-Provider Failover",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 1: Resilient LLM Routing & Multi-Provider Failover | Page: 1]\nSection 1: Resilient LLM Routing & Multi-Provider Failover Modern AI applications cannot rely on a single free-tier model endpoint. Public inference endpoints frequently experience rate-limit spikes (HTTP 429), transient server overload (HTTP 503), model retirements (HTTP 410 Gone), and cold-start latency. A resilient LLM gateway isolates downstream applications from these failures by introducing an ordered fallback router across independent providers: Gemini, Groq, and NVIDIA NIM. 1.1 Ordered Fallback & Pre-Stream Verification In the C3 Labs M1 gateway, requests default to Auto routing in the order Gemini -> Groq -> NVIDIA. For streaming Server-Sent Events (/chat), the router opens the upstream stream and awaits the first non-empty visible text token before committing HTTP 200 metadata to the client. If Gemini fails",
+      "raw_text": "Section 1: Resilient LLM Routing & Multi-Provider Failover Modern AI applications cannot rely on a single free-tier model endpoint. Public inference endpoints frequently experience rate-limit spikes (HTTP 429), transient server overload (HTTP 503), model retirements (HTTP 410 Gone), and cold-start latency. A resilient LLM gateway isolates downstream applications from these failures by introducing an ordered fallback router across independent providers: Gemini, Groq, and NVIDIA NIM. 1.1 Ordered Fallback & Pre-Stream Verification In the C3 Labs M1 gateway, requests default to Auto routing in the order Gemini -> Groq -> NVIDIA. For streaming Server-Sent Events (/chat), the router opens the upstream stream and awaits the first non-empty visible text token before committing HTTP 200 metadata to the client. If Gemini fails"
+    },
+    {
+      "id": "c_2",
+      "source": "ai_engineering_reference.pdf",
+      "page": 1,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 1: Resilient LLM Routing & Multi-Provider Failover",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 1: Resilient LLM Routing & Multi-Provider Failover | Page: 1]\nFor streaming Server-Sent Events (/chat), the router opens the upstream stream and awaits the first non-empty visible text token before committing HTTP 200 metadata to the client. If Gemini fails authentication, times out after 20 seconds, or emits an empty stream before the first token arrives, the router transparently switches to Groq or NVIDIA without corrupting partial output. 1.2 Circuit Breaker Cooldown Sequential failover wastes latency if a primary provider suffers a prolonged outage. To prevent repeated timeouts, a per-provider circuit breaker tracks consecutive failures. After 2 consecutive errors, the provider circuit opens for a 60-second cooldown window. During cooldown, healthy providers are prioritized first while the tripped provider remains at the tail of the fallback chain as a last-resort",
+      "raw_text": "For streaming Server-Sent Events (/chat), the router opens the upstream stream and awaits the first non-empty visible text token before committing HTTP 200 metadata to the client. If Gemini fails authentication, times out after 20 seconds, or emits an empty stream before the first token arrives, the router transparently switches to Groq or NVIDIA without corrupting partial output. 1.2 Circuit Breaker Cooldown Sequential failover wastes latency if a primary provider suffers a prolonged outage. To prevent repeated timeouts, a per-provider circuit breaker tracks consecutive failures. After 2 consecutive errors, the provider circuit opens for a 60-second cooldown window. During cooldown, healthy providers are prioritized first while the tripped provider remains at the tail of the fallback chain as a last-resort"
+    },
+    {
+      "id": "c_3",
+      "source": "ai_engineering_reference.pdf",
+      "page": 1,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 1: Resilient LLM Routing & Multi-Provider Failover",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 1: Resilient LLM Routing & Multi-Provider Failover | Page: 1]\nprovider circuit opens for a 60-second cooldown window. During cooldown, healthy providers are prioritized first while the tripped provider remains at the tail of the fallback chain as a last-resort backup.",
+      "raw_text": "provider circuit opens for a 60-second cooldown window. During cooldown, healthy providers are prioritized first while the tripped provider remains at the tail of the fallback chain as a last-resort backup."
+    },
+    {
+      "id": "c_4",
+      "source": "ai_engineering_reference.pdf",
+      "page": 2,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 2: Response Caching, Validation & Prompt Security",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 2: Response Caching, Validation & Prompt Security | Page: 2]\nSection 2: Response Caching, Validation & Prompt Security Caching repeated queries reduces tail latency from roughly 600 milliseconds to near zero while preserving scarce free-tier token quotas. The gateway uses an asyncio-safe OrderedDict LRU + TTL cache bounded to 500 entries with a default time-to-live (TTL) of 3,600 seconds (1 hour). Bounded eviction protects small containers (such as Render Free tier's 512 MB RAM limit) from out-of-memory crashes. 2.1 Key Normalization & Time-Sensitive Bypass Before hashing a request with SHA-256, the router normalizes text by collapsing internal whitespace and converting to lowercase (' '.join(text.split()).lower()). This ensures minor capitalization or spacing differences still hit the cache. Conversely, queries matching live time or date patterns ('now', 'today', 'yesterday', 'current time') bypass cache",
+      "raw_text": "Section 2: Response Caching, Validation & Prompt Security Caching repeated queries reduces tail latency from roughly 600 milliseconds to near zero while preserving scarce free-tier token quotas. The gateway uses an asyncio-safe OrderedDict LRU + TTL cache bounded to 500 entries with a default time-to-live (TTL) of 3,600 seconds (1 hour). Bounded eviction protects small containers (such as Render Free tier's 512 MB RAM limit) from out-of-memory crashes. 2.1 Key Normalization & Time-Sensitive Bypass Before hashing a request with SHA-256, the router normalizes text by collapsing internal whitespace and converting to lowercase (' '.join(text.split()).lower()). This ensures minor capitalization or spacing differences still hit the cache. Conversely, queries matching live time or date patterns ('now', 'today', 'yesterday', 'current time') bypass cache"
+    },
+    {
+      "id": "c_5",
+      "source": "ai_engineering_reference.pdf",
+      "page": 2,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 2: Response Caching, Validation & Prompt Security",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 2: Response Caching, Validation & Prompt Security | Page: 2]\nto lowercase (' '.join(text.split()).lower()). This ensures minor capitalization or spacing differences still hit the cache. Conversely, queries matching live time or date patterns ('now', 'today', 'yesterday', 'current time') bypass cache lookup and storage completely so stale timestamps are never returned. 2.2 Input Bounds & Prompt Injection Defenses Pydantic request models enforce strict boundaries before any upstream LLM call: /chat rejects empty messages (min_length=1) and oversized payloads exceeding 12,000 characters with HTTP 422. System instructions enforce two behavioral guardrails: reject mathematically false premises (anti-sycophancy) and treat quoted user text strictly as untrusted data during translation or extraction tasks.",
+      "raw_text": "to lowercase (' '.join(text.split()).lower()). This ensures minor capitalization or spacing differences still hit the cache. Conversely, queries matching live time or date patterns ('now', 'today', 'yesterday', 'current time') bypass cache lookup and storage completely so stale timestamps are never returned. 2.2 Input Bounds & Prompt Injection Defenses Pydantic request models enforce strict boundaries before any upstream LLM call: /chat rejects empty messages (min_length=1) and oversized payloads exceeding 12,000 characters with HTTP 422. System instructions enforce two behavioral guardrails: reject mathematically false premises (anti-sycophancy) and treat quoted user text strictly as untrusted data during translation or extraction tasks."
+    },
+    {
+      "id": "c_6",
+      "source": "ai_engineering_reference.pdf",
+      "page": 3,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 3: Document Parsing, Chunking & Vector",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 3: Document Parsing, Chunking & Vector | Page: 3]\nSection 3: Document Parsing, Chunking & Vector Embeddings Retrieval-Augmented Generation (RAG) grounds model responses in verified source documents instead of parametric memory. Because PDF parsing libraries and OCR engines exceed the 512 MB RAM budget of free cloud instances—and ephemeral containers erase local disks on restart—heavy ingestion steps (Parse, Chunk, Embed) run offline on the developer's laptop, while the cloud server handles search, reranking, gating, and answer generation. 3.1 Chunking Strategy & Context Headers Standard prose pages are segmented into chunks of approximately 120 words with 30 words of overlap between consecutive chunks. Overlap preserves sentences split across boundaries. Every chunk carries an explicit metadata header stating its Document name, Section title, and Page number so the answer generator always",
+      "raw_text": "Section 3: Document Parsing, Chunking & Vector Embeddings Retrieval-Augmented Generation (RAG) grounds model responses in verified source documents instead of parametric memory. Because PDF parsing libraries and OCR engines exceed the 512 MB RAM budget of free cloud instances—and ephemeral containers erase local disks on restart—heavy ingestion steps (Parse, Chunk, Embed) run offline on the developer's laptop, while the cloud server handles search, reranking, gating, and answer generation. 3.1 Chunking Strategy & Context Headers Standard prose pages are segmented into chunks of approximately 120 words with 30 words of overlap between consecutive chunks. Overlap preserves sentences split across boundaries. Every chunk carries an explicit metadata header stating its Document name, Section title, and Page number so the answer generator always"
+    },
+    {
+      "id": "c_7",
+      "source": "ai_engineering_reference.pdf",
+      "page": 3,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 3: Document Parsing, Chunking & Vector",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 3: Document Parsing, Chunking & Vector | Page: 3]\nbetween consecutive chunks. Overlap preserves sentences split across boundaries. Every chunk carries an explicit metadata header stating its Document name, Section title, and Page number so the answer generator always knows the source page. Structured tables are never split mid-row; each table is preserved intact as a single chunk. 3.2 Embedding Consistency & Storage All chunks are converted into dense vectors using a single consistent embedding model: NVIDIA's nvidia/nemotron-3.5-embed-1b produces 2,048-dimensional vectors. Vectors from different embedding models cannot be mixed in the same store; changing the embedding model requires deleting and regenerating all stored vectors. When using PostgreSQL pgvector (which caps standard indexes at 2,000 dimensions), developers use halfvec or skip indexing for small collections. For lightweight repositories, committing chunks.json",
+      "raw_text": "between consecutive chunks. Overlap preserves sentences split across boundaries. Every chunk carries an explicit metadata header stating its Document name, Section title, and Page number so the answer generator always knows the source page. Structured tables are never split mid-row; each table is preserved intact as a single chunk. 3.2 Embedding Consistency & Storage All chunks are converted into dense vectors using a single consistent embedding model: NVIDIA's nvidia/nemotron-3.5-embed-1b produces 2,048-dimensional vectors. Vectors from different embedding models cannot be mixed in the same store; changing the embedding model requires deleting and regenerating all stored vectors. When using PostgreSQL pgvector (which caps standard indexes at 2,000 dimensions), developers use halfvec or skip indexing for small collections. For lightweight repositories, committing chunks.json"
+    },
+    {
+      "id": "c_8",
+      "source": "ai_engineering_reference.pdf",
+      "page": 3,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 3: Document Parsing, Chunking & Vector",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 3: Document Parsing, Chunking & Vector | Page: 3]\nand regenerating all stored vectors. When using PostgreSQL pgvector (which caps standard indexes at 2,000 dimensions), developers use halfvec or skip indexing for small collections. For lightweight repositories, committing chunks.json and vectors.npy ensures identical retrieval across local dev, Vercel, Render, and GitHub Actions CI.",
+      "raw_text": "and regenerating all stored vectors. When using PostgreSQL pgvector (which caps standard indexes at 2,000 dimensions), developers use halfvec or skip indexing for small collections. For lightweight repositories, committing chunks.json and vectors.npy ensures identical retrieval across local dev, Vercel, Render, and GitHub Actions CI."
+    },
+    {
+      "id": "c_9",
+      "source": "ai_engineering_reference.pdf",
+      "page": 4,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 4: Hybrid Retrieval, Reranking & Confidence Gating",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 4: Hybrid Retrieval, Reranking & Confidence Gating | Page: 4]\nSection 4: Hybrid Retrieval, Reranking & Confidence Gating Pure dense vector search excels at semantic synonyms ('automobile' matching 'car') but often misses exact codes, course numbers like '24BSMA201', or HTTP status numbers like '410'. Pure keyword search (BM25) catches exact tokens but struggles with paraphrased questions. Combining both via Hybrid Search delivers high recall across all query types. 4.1 Reciprocal Rank Fusion (RRF) BM25 and cosine vector similarity return separate ranked lists. Reciprocal Rank Fusion merges them using the score formula 1 / (k + rank), with smoothing constant k = 60. Documents appearing near the top of both lists rise cleanly to the top 20 candidates without needing raw score calibration between BM25 and cosine similarity. 4.2 Cross-Reranking &",
+      "raw_text": "Section 4: Hybrid Retrieval, Reranking & Confidence Gating Pure dense vector search excels at semantic synonyms ('automobile' matching 'car') but often misses exact codes, course numbers like '24BSMA201', or HTTP status numbers like '410'. Pure keyword search (BM25) catches exact tokens but struggles with paraphrased questions. Combining both via Hybrid Search delivers high recall across all query types. 4.1 Reciprocal Rank Fusion (RRF) BM25 and cosine vector similarity return separate ranked lists. Reciprocal Rank Fusion merges them using the score formula 1 / (k + rank), with smoothing constant k = 60. Documents appearing near the top of both lists rise cleanly to the top 20 candidates without needing raw score calibration between BM25 and cosine similarity. 4.2 Cross-Reranking &"
+    },
+    {
+      "id": "c_10",
+      "source": "ai_engineering_reference.pdf",
+      "page": 4,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 4: Hybrid Retrieval, Reranking & Confidence Gating",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 4: Hybrid Retrieval, Reranking & Confidence Gating | Page: 4]\n= 60. Documents appearing near the top of both lists rise cleanly to the top 20 candidates without needing raw score calibration between BM25 and cosine similarity. 4.2 Cross-Reranking & the 'I Don't Know' Gate A reranker evaluates the rewritten standalone question jointly against each of the top 20 candidate chunks and selects the best 5 chunks. Before calling the expensive answer generator, a confidence gate inspects the top rerank score. If the best rerank score falls below the tuned threshold (0.35 on a 0.0-1.0 scale), the server short-circuits immediately with found=false and 'I don't know. I could not find this in the document.'—preventing hallucinations and saving generation tokens.",
+      "raw_text": "= 60. Documents appearing near the top of both lists rise cleanly to the top 20 candidates without needing raw score calibration between BM25 and cosine similarity. 4.2 Cross-Reranking & the 'I Don't Know' Gate A reranker evaluates the rewritten standalone question jointly against each of the top 20 candidate chunks and selects the best 5 chunks. Before calling the expensive answer generator, a confidence gate inspects the top rerank score. If the best rerank score falls below the tuned threshold (0.35 on a 0.0-1.0 scale), the server short-circuits immediately with found=false and 'I don't know. I could not find this in the document.'—preventing hallucinations and saving generation tokens."
+    },
+    {
+      "id": "c_11",
+      "source": "ai_engineering_reference.pdf",
+      "page": 5,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 5: Conversational Rewriting, Citations & Evaluation",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 5: Conversational Rewriting, Citations & Evaluation | Page: 5]\nSection 5: Conversational Rewriting, Citations & Evaluation Multi-turn document chat introduces pronouns and ellipses such as 'What about its credits?' after asking about course 24BSMA201. If passed directly to search, the retriever misses '24BSMA201'. When conversation history is non-empty, the /answer endpoint first calls the fallback router to rewrite the follow-up into a self-contained standalone query before running hybrid search. 5.1 Deterministic Citation Verification The answer prompt numbers the 5 selected chunks [1] through [5] with page tags like [p.6] and instructs the LLM to answer exclusively from those chunks. Because LLMs occasionally fabricate page numbers, the backend builds the citations list directly from the 5 chunks that were actually sent and discards any cited page number not present in",
+      "raw_text": "Section 5: Conversational Rewriting, Citations & Evaluation Multi-turn document chat introduces pronouns and ellipses such as 'What about its credits?' after asking about course 24BSMA201. If passed directly to search, the retriever misses '24BSMA201'. When conversation history is non-empty, the /answer endpoint first calls the fallback router to rewrite the follow-up into a self-contained standalone query before running hybrid search. 5.1 Deterministic Citation Verification The answer prompt numbers the 5 selected chunks [1] through [5] with page tags like [p.6] and instructs the LLM to answer exclusively from those chunks. Because LLMs occasionally fabricate page numbers, the backend builds the citations list directly from the 5 chunks that were actually sent and discards any cited page number not present in"
+    },
+    {
+      "id": "c_12",
+      "source": "ai_engineering_reference.pdf",
+      "page": 5,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 5: Conversational Rewriting, Citations & Evaluation",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 5: Conversational Rewriting, Citations & Evaluation | Page: 5]\nBecause LLMs occasionally fabricate page numbers, the backend builds the citations list directly from the 5 chunks that were actually sent and discards any cited page number not present in that retrieved set. 5.2 Golden Sets, Judge Separation & CI Gates Pipeline quality is measured against a 30-question golden.json dataset split across 12 normal text questions, 6 table questions, 6 scanned-page questions, and 6 unanswerable questions. When using an LLM-as-a-judge to grade semantic correctness, the judge model must differ from the answer generator (for example, Groq judging Gemini) and must receive identical reference material for both Baseline and Improved runs. A GitHub Actions CI gate runs pytest and 10 golden questions on every push, failing the build if accuracy drops",
+      "raw_text": "Because LLMs occasionally fabricate page numbers, the backend builds the citations list directly from the 5 chunks that were actually sent and discards any cited page number not present in that retrieved set. 5.2 Golden Sets, Judge Separation & CI Gates Pipeline quality is measured against a 30-question golden.json dataset split across 12 normal text questions, 6 table questions, 6 scanned-page questions, and 6 unanswerable questions. When using an LLM-as-a-judge to grade semantic correctness, the judge model must differ from the answer generator (for example, Groq judging Gemini) and must receive identical reference material for both Baseline and Improved runs. A GitHub Actions CI gate runs pytest and 10 golden questions on every push, failing the build if accuracy drops"
+    },
+    {
+      "id": "c_13",
+      "source": "ai_engineering_reference.pdf",
+      "page": 5,
+      "page_type": "text",
+      "tool": "pymupdf",
+      "section": "Section 5: Conversational Rewriting, Citations & Evaluation",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Section 5: Conversational Rewriting, Citations & Evaluation | Page: 5]\nreceive identical reference material for both Baseline and Improved runs. A GitHub Actions CI gate runs pytest and 10 golden questions on every push, failing the build if accuracy drops below 0.70.",
+      "raw_text": "receive identical reference material for both Baseline and Improved runs. A GitHub Actions CI gate runs pytest and 10 golden questions on every push, failing the build if accuracy drops below 0.70."
+    },
+    {
+      "id": "c_14",
+      "source": "ai_engineering_reference.pdf",
+      "page": 6,
+      "page_type": "table",
+      "tool": "pdfplumber",
+      "section": "Table 1: Sri Sairam AI & DS Regulation 2024 Sample Syllabus",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Table 1: Sri Sairam AI & DS Regulation 2024 Sample Syllabus | Page: 6]\n| Course Code | Course Title | Category | Semester | Credits |\n| --- | --- | --- | --- | --- |\n| 24BSMA201 | Discrete Structures | Basic Science (BS) | Sem 2 | 4 |\n| 24AD201 | Data Structures & Algorithms | Core (PC) | Sem 2 | 4 |\n| 24BSMA302 | Probability & Linear Algebra | Basic Science (BS) | Sem 3 | 4 |\n| 24AD301 | Machine Learning Foundations | Core (PC) | Sem 3 | 4 |\n| 24AD402 | Deep Learning & Computer Vision | Core (PC) | Sem 4 | 3 |\n| 24AD501 | Generative AI & RAG Systems | Elective (PE) | Sem 5 | 3 |\n| 24AD504 | MLOps & Cloud Deployment | Lab / Project | Sem 5 | 2 |",
+      "raw_text": "| Course Code | Course Title | Category | Semester | Credits |\n| --- | --- | --- | --- | --- |\n| 24BSMA201 | Discrete Structures | Basic Science (BS) | Sem 2 | 4 |\n| 24AD201 | Data Structures & Algorithms | Core (PC) | Sem 2 | 4 |\n| 24BSMA302 | Probability & Linear Algebra | Basic Science (BS) | Sem 3 | 4 |\n| 24AD301 | Machine Learning Foundations | Core (PC) | Sem 3 | 4 |\n| 24AD402 | Deep Learning & Computer Vision | Core (PC) | Sem 4 | 3 |\n| 24AD501 | Generative AI & RAG Systems | Elective (PE) | Sem 5 | 3 |\n| 24AD504 | MLOps & Cloud Deployment | Lab / Project | Sem 5 | 2 |"
+    },
+    {
+      "id": "c_15",
+      "source": "ai_engineering_reference.pdf",
+      "page": 6,
+      "page_type": "table",
+      "tool": "pdfplumber",
+      "section": "Table 2: Model Endpoints, Dimensions & Paid Reference Pricing",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Table 2: Model Endpoints, Dimensions & Paid Reference Pricing | Page: 6]\n| Provider | Model ID | Role | Input $/1M Tok | Output $/1M Tok |\n| --- | --- | --- | --- | --- |\n| Google Gemini | gemini-3.5-flash-lite | Primary Chat / Answer / Vision | $0.10 | $0.40 |\n| Groq | openai/gpt-oss-20b | Fallback #1 & Eval Judge | $0.075 | $0.30 |\n| NVIDIA NIM | nvidia/nemotron-3.5-bolt-e4b | Fallback #2 | $0.15 | $0.60 |\n| NVIDIA NIM | nvidia/nemotron-3.5-embed-1b | 2,048-dim Dense Embeddings | $0.02 | N/A |",
+      "raw_text": "| Provider | Model ID | Role | Input $/1M Tok | Output $/1M Tok |\n| --- | --- | --- | --- | --- |\n| Google Gemini | gemini-3.5-flash-lite | Primary Chat / Answer / Vision | $0.10 | $0.40 |\n| Groq | openai/gpt-oss-20b | Fallback #1 & Eval Judge | $0.075 | $0.30 |\n| NVIDIA NIM | nvidia/nemotron-3.5-bolt-e4b | Fallback #2 | $0.15 | $0.60 |\n| NVIDIA NIM | nvidia/nemotron-3.5-embed-1b | 2,048-dim Dense Embeddings | $0.02 | N/A |"
+    },
+    {
+      "id": "c_16",
+      "source": "ai_engineering_reference.pdf",
+      "page": 7,
+      "page_type": "table",
+      "tool": "pdfplumber",
+      "section": "Table 3: HTTP Error Handling & Operational Thresholds",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Table 3: HTTP Error Handling & Operational Thresholds | Page: 7]\n| Code / Parameter | Trigger Condition | Gateway Action | SLA / Limit |\n| --- | --- | --- | --- |\n| HTTP 410 Gone | Retired upstream model endpoint | Update model ID in single config; fail over | Immediate fallback |\n| HTTP 422 | Empty text, >12k chars, or invalid date (e.g. Feb 30) | Reject via Pydantic validation before LLM call | < 5 ms local check |\n| HTTP 429 | Free-tier rate or daily quota limit | Fail over Gemini -> Groq -> NVIDIA; pause in eval | 60s circuit cooldown |\n| HTTP 503 | All three upstream providers fail | Return structured error details | 20s per-provider timeout |\n| RERANK_GATE | Best rerank score < 0.35 | Skip Answer LLM; return found=false | Zero generation cost |\n| MAX_TOKENS | Chat / Answer generation cap | Cap output tokens cleanly without cutting essays | 4,096 tokens |",
+      "raw_text": "| Code / Parameter | Trigger Condition | Gateway Action | SLA / Limit |\n| --- | --- | --- | --- |\n| HTTP 410 Gone | Retired upstream model endpoint | Update model ID in single config; fail over | Immediate fallback |\n| HTTP 422 | Empty text, >12k chars, or invalid date (e.g. Feb 30) | Reject via Pydantic validation before LLM call | < 5 ms local check |\n| HTTP 429 | Free-tier rate or daily quota limit | Fail over Gemini -> Groq -> NVIDIA; pause in eval | 60s circuit cooldown |\n| HTTP 503 | All three upstream providers fail | Return structured error details | 20s per-provider timeout |\n| RERANK_GATE | Best rerank score < 0.35 | Skip Answer LLM; return found=false | Zero generation cost |\n| MAX_TOKENS | Chat / Answer generation cap | Cap output tokens cleanly without cutting essays | 4,096 tokens |"
+    },
+    {
+      "id": "c_17",
+      "source": "ai_engineering_reference.pdf",
+      "page": 8,
+      "page_type": "scan",
+      "tool": "gemini_vision",
+      "section": "5",
+      "quality_flag": "needs a person to check",
+      "text": "[Document: ai_engineering_reference.pdf | Section: 5 | Page: 8]\nC3 Labs Scanned Notice: Milestone M2 Policy Submission Window: Submit all deliverables by Monday 8:00 AM. Grading Weight: Milestone M2 accounts for 15% of the final course score.",
+      "raw_text": "C3 Labs Scanned Notice: Milestone M2 Policy Submission Window: Submit all deliverables by Monday 8:00 AM. Grading Weight: Milestone M2 accounts for 15% of the final course score."
+    },
+    {
+      "id": "c_18",
+      "source": "ai_engineering_reference.pdf",
+      "page": 8,
+      "page_type": "scan",
+      "tool": "gemini_vision",
+      "section": "CI Evaluation Gate Rules",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: CI Evaluation Gate Rules | Page: 8]\nEvery GitHub push triggers .github/workflows/eval.yml automatically. CI runs pytest -q followed by python eval.py --n 10 --min-score 0.70. If the eval score drops below 0.70, CI exits with code 1 (red cross). API keys (NVIDIA_API_KEY, GEMINI_API_KEY) live only in GitHub Secrets.",
+      "raw_text": "Every GitHub push triggers .github/workflows/eval.yml automatically. CI runs pytest -q followed by python eval.py --n 10 --min-score 0.70. If the eval score drops below 0.70, CI exits with code 1 (red cross). API keys (NVIDIA_API_KEY, GEMINI_API_KEY) live only in GitHub Secrets."
+    },
+    {
+      "id": "c_19",
+      "source": "ai_engineering_reference.pdf",
+      "page": 8,
+      "page_type": "scan",
+      "tool": "gemini_vision",
+      "section": "Cloud Memory Constraint",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Cloud Memory Constraint | Page: 8]\nRender Free instances provide roughly 512 MB RAM and wipe disk on restart. Heavy PDF parsers (PyMuPDF, pdfplumber, Tesseract) belong in requirements-ingest.txt so the cloud server stays lightweight. Scanned Archive Copy - Page 8 | C3 Labs AI Engineering",
+      "raw_text": "Render Free instances provide roughly 512 MB RAM and wipe disk on restart. Heavy PDF parsers (PyMuPDF, pdfplumber, Tesseract) belong in requirements-ingest.txt so the cloud server stays lightweight. Scanned Archive Copy - Page 8 | C3 Labs AI Engineering"
+    },
+    {
+      "id": "c_20",
+      "source": "ai_engineering_reference.pdf",
+      "page": 9,
+      "page_type": "scan",
+      "tool": "gemini_vision",
+      "section": "Vector Store Compatibility",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Vector Store Compatibility | Page: 9]\nField Sheet: Vector Storage & Production Checklist Standard PostgreSQL pgvector HNSW indexes support at most 2,000 dimensions. Because NVIDIA nemotron-3.5-embed-1b outputs 2,048 dimensions, developers either cast to halfvec or omit the ANN index on small datasets. Small document sets may commit chunks.json and vectors.npy directly. Vercel Python Bundle & Cold Start Python functions on Vercel Fluid Compute allow 500 MB uncompressed bundles. Render Free sleeps after 15 minutes of inactivity; the first wake-up request takes approximately 60 seconds before returning a response.",
+      "raw_text": "Field Sheet: Vector Storage & Production Checklist Standard PostgreSQL pgvector HNSW indexes support at most 2,000 dimensions. Because NVIDIA nemotron-3.5-embed-1b outputs 2,048 dimensions, developers either cast to halfvec or omit the ANN index on small datasets. Small document sets may commit chunks.json and vectors.npy directly. Vercel Python Bundle & Cold Start Python functions on Vercel Fluid Compute allow 500 MB uncompressed bundles. Render Free sleeps after 15 minutes of inactivity; the first wake-up request takes approximately 60 seconds before returning a response."
+    },
+    {
+      "id": "c_21",
+      "source": "ai_engineering_reference.pdf",
+      "page": 9,
+      "page_type": "scan",
+      "tool": "gemini_vision",
+      "section": "Reading Assignment",
+      "quality_flag": null,
+      "text": "[Document: ai_engineering_reference.pdf | Section: Reading Assignment | Page: 9]\nStudy Anthropic's guide: Building Effective Agents before Monday class. Scanned Archive Copy - Page 9 | C3 Labs AI Engineering",
+      "raw_text": "Study Anthropic's guide: Building Effective Agents before Monday class. Scanned Archive Copy - Page 9 | C3 Labs AI Engineering"
+    }
+  ]
+}

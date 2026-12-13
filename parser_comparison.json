@@ -1,0 +1,44 @@
+[
+  {
+    "page_type": "Normal text (p.1)",
+    "tool": "PyMuPDF (fitz)",
+    "what_came_out": "211 words; clean headings & paragraphs",
+    "what_was_wrong": "None (best speed and whitespace handling)"
+  },
+  {
+    "page_type": "Normal text (p.1)",
+    "tool": "PyPDF2",
+    "what_came_out": "211 words extracted",
+    "what_was_wrong": "Occasional tight spacing/line breaks around punctuation"
+  },
+  {
+    "page_type": "Table page (p.6)",
+    "tool": "pdfplumber",
+    "what_came_out": "Extracted 2 structured tables (13 rows) with exact cell boundaries",
+    "what_was_wrong": "Slightly slower than PyMuPDF; requires pairing with prose extraction"
+  },
+  {
+    "page_type": "Table page (p.6)",
+    "tool": "PyMuPDF (plain text)",
+    "what_came_out": "151 words flattened line-by-line",
+    "what_was_wrong": "Loses column/row alignment; splits cells across separate lines"
+  },
+  {
+    "page_type": "Scanned image (p.8)",
+    "tool": "PyMuPDF",
+    "what_came_out": "0 words (0 chars)",
+    "what_was_wrong": "Cannot read rasterized/scanned images without OCR"
+  },
+  {
+    "page_type": "Scanned image (p.8)",
+    "tool": "Tesseract OCR",
+    "what_came_out": "117 words; preview: C3 Labs Scanned Notice: Milestone M2 Policy a 5 Submission Window: Submit all deliverables",
+    "what_was_wrong": "Sensitive to tilt/font artifacts and drops clean structure"
+  },
+  {
+    "page_type": "Scanned image (p.8)",
+    "tool": "Gemini Vision",
+    "what_came_out": "116 words; clean reading order & headings",
+    "what_was_wrong": "Requires API call/network and manual spot-checking for hallucinations"
+  }
+]
